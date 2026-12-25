@@ -465,6 +465,11 @@ function place(){
     const b=e.getBoundingClientRect();if(!b.width)continue;
     const mid=(v,a,z,h)=>Math.max(a+h,Math.min(z-h,v)),x=mid(p[0]*innerWidth,d.left,d.right,b.width/2),y=mid((1-p[1])*innerHeight,top,d.bottom,b.height/2);
     e.style.translate=(x-b.left-b.width/2)+'px '+(y-b.top-b.height/2)+'px'}}
+// Safari can still zoom on a double tap or with two thumbs: stop it here, but keep quick taps on real buttons working
+{let last=0;const free=e=>!e.target.closest?.('button,select,input,label,a,dialog');
+document.addEventListener('touchend',e=>{const n=e.timeStamp;if(free(e)&&n-last<500&&e.cancelable)e.preventDefault();last=n},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
+for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>{if(!e.target.closest?.('dialog'))e.preventDefault()},{passive:false})}
 new ResizeObserver(place).observe($('deck'));addEventListener('resize',place);
 function arrange(on){
   if(on&&set.padshow==='0')return toast('Blende zuerst den Controller auf dem Bildschirm ein');
