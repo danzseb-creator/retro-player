@@ -18,7 +18,7 @@ const SYS={snes:{name:'Super Nintendo',tv:4/3,px:8/7,ext:['sfc','smc','fig','swc
 const extOf=n=>(n.match(/\.([^.\/]+)$/)||[])[1]?.toLowerCase()||'',sysOf=g=>SYS[g?.sys]?g.sys:'snes';
 
 // ---------- settings
-const DEF={volume:.8,aspect:'tv',filter:'sharp',region:'0',sprites:'34',padshow:'1',model:'eu',diag:'15',padsize:'big',ps1speed:'auto',ps1pad:'digital',n64gfx:'auto',n64pad:'stick',mute:false,keys:{}};
+const DEF={volume:.8,aspect:'tv',filter:'sharp',region:'0',sprites:'34',padshow:'1',model:'eu',diag:'15',padsize:'big',ps1speed:'auto',ps1pad:'digital',n64gfx:'auto',n64pad:'stick',mute:false,keys:{},pos:{}};
 let set={...DEF};try{set={...DEF,...JSON.parse(localStorage.getItem('snes.settings')||'{}')}}catch{}
 const saveSet=()=>{try{localStorage.setItem('snes.settings',JSON.stringify(set))}catch{}};
 const keyOf=k=>set.keys[k]||KEYS[k];
@@ -363,6 +363,7 @@ function release(){src.key=src.touch=src.pad=pad2=0;sent=sent2=-1;ptr.clear();su
 const ctl=c=>Object.keys(BITS).find(k=>keyOf(k)===c);
 addEventListener('keydown',e=>{
   if(waitKey){e.preventDefault();if(e.code!=='Escape'){const o=ctl(e.code),prev=keyOf(waitKey);if(o&&o!==waitKey)set.keys[o]=prev;set.keys[waitKey]=e.code;saveSet()}waitKey=null;drawKeys();return}
+  if(arranging){if(e.code==='Escape')arrange(false);return}
   if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
   const onBtn=document.activeElement?.matches?.('button:focus-visible')&&/^(Enter|Space|Tab)$/.test(e.code);if(onBtn)return;
   const k=ctl(e.code);
@@ -393,7 +394,7 @@ function dirs(x,y,prev=0){
   return w>0&&s[0].d>45-w+(one(prev)?4:prev?-4:0)?s[0].m|s[1].m:s[0].m}
 const inside=(r,e,g)=>e.clientX>=r.left-r.width*g&&e.clientX<=r.right+r.width*g&&e.clientY>=r.top-r.height*g&&e.clientY<=r.bottom+r.height*g;
 function hit(e){
-  const old=ptr.get(e.pointerId),t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.b'),d=$('dpad').getBoundingClientRect();
+  const old=ptr.get(e.pointerId),t=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('.b')).find(Boolean),d=$('dpad').getBoundingClientRect();
   if(old?.dpad||(!t&&!old&&inside(d,e,.25))){
     let cx=old?old.cx:d.left+d.width/2,cy=old?old.cy:d.top+d.height/2,x=e.clientX-cx,y=e.clientY-cy;const n=Math.hypot(x,y),max=d.width*.4;
     if(n>max){const f=1-max/n;cx+=x*f;cy+=y*f;x=e.clientX-cx;y=e.clientY-cy}   // the centre follows a thumb that slides off
@@ -453,7 +454,33 @@ $('testtone').onclick=async()=>{const say=t=>$('sndinfo').textContent=t;
 let sure;$('reset').onclick=()=>{if(!M)return;const b=$('reset');if(!sure){b.textContent='Wirklich?';sure=setTimeout(()=>{sure=0;b.textContent='Neustart'},2500);return}
   clearTimeout(sure);sure=0;b.textContent='Neustart';M.reset();if(paused)pause(false)};
 // Full screen hides everything but game and controller; it also works where the browser refuses real full screen (iPhone).
-function focusSet(on){document.body.classList.toggle('focus',on);$('full').textContent=on?'Vollbild beenden':'Vollbild';
+// ---------- where the thumb controls sit: set.pos holds the middle of each moved group as a share of the screen,
+// counted from the bottom, apart for upright (p) and sideways (l).
+const GROUPS={dpad:$('dpad'),face:$('face'),shL:document.querySelector('#L .shs'),shR:document.querySelector('#R .shs'),select:document.querySelector('#L .pill'),start:document.querySelector('#R .pill')};
+const way=()=>innerWidth>innerHeight?'l':'p';let arranging=false,drag=null;
+function place(){
+  const pos=set.pos?.[way()]||{},d=$('deck').getBoundingClientRect(),t=$('tools').getBoundingClientRect();
+  const top=way()==='p'&&t.height&&!inFocus()?t.bottom:d.top;                 // upright, never cover the row of keys
+  for(const k in GROUPS){const e=GROUPS[k];e.style.translate='';const p=pos[k];if(!p)continue;
+    const b=e.getBoundingClientRect();if(!b.width)continue;
+    const mid=(v,a,z,h)=>Math.max(a+h,Math.min(z-h,v)),x=mid(p[0]*innerWidth,d.left,d.right,b.width/2),y=mid((1-p[1])*innerHeight,top,d.bottom,b.height/2);
+    e.style.translate=(x-b.left-b.width/2)+'px '+(y-b.top-b.height/2)+'px'}}
+new ResizeObserver(place).observe($('deck'));addEventListener('resize',place);
+function arrange(on){
+  if(on&&set.padshow==='0')return toast('Blende zuerst den Controller auf dem Bildschirm ein');
+  arranging=on;drag=null;if(on){resumeAfter=false;closeAll();if(!paused)pause(true);veil('')}
+  document.body.classList.toggle('arrange',on);$('arr').hidden=!on;if(!on&&M)pause(false)}
+$('arrBtn').onclick=()=>arrange(true);$('arrOk').onclick=()=>arrange(false);
+$('arrReset').onclick=()=>{set.pos={...set.pos,[way()]:{}};saveSet();place()};
+for(const s of['L','R']){const e=$(s),stop=v=>{v.preventDefault();v.stopImmediatePropagation()};
+  e.addEventListener('pointerdown',v=>{if(!arranging)return;stop(v);const at=document.elementsFromPoint(v.clientX,v.clientY),k=Object.keys(GROUPS).find(k=>at.includes(GROUPS[k]));if(!k)return;
+    const b=GROUPS[k].getBoundingClientRect();drag={k,id:v.pointerId,dx:b.left+b.width/2-v.clientX,dy:b.top+b.height/2-v.clientY};try{e.setPointerCapture(v.pointerId)}catch{}},true);
+  e.addEventListener('pointermove',v=>{if(!arranging)return;stop(v);if(drag?.id!==v.pointerId)return;const w=way();
+    set.pos={...set.pos,[w]:{...set.pos?.[w],[drag.k]:[(v.clientX+drag.dx)/innerWidth,1-(v.clientY+drag.dy)/innerHeight]}};place()},true);
+  for(const n of['pointerup','pointercancel'])e.addEventListener(n,v=>{if(!arranging)return;stop(v);if(!drag)return;
+    const b=GROUPS[drag.k].getBoundingClientRect(),w=way();if(set.pos?.[w]?.[drag.k])set.pos[w][drag.k]=[(b.left+b.width/2)/innerWidth,1-(b.top+b.height/2)/innerHeight];drag=null;saveSet()},true)}
+
+function focusSet(on){document.body.classList.toggle('focus',on);place();$('full').textContent=on?'Vollbild beenden':'Vollbild';
   if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});release()}
 const inFocus=()=>document.body.classList.contains('focus');
 $('full').onclick=()=>focusSet(!inFocus());$('exit').onclick=()=>{focusSet(false);$('exit').blur()};
@@ -469,6 +496,7 @@ function apply(k){if(k==='volume')applyVolume();if(k==='aspect'||k==='filter')sh
   if(k==='padshow')document.body.classList.toggle('keys-only',set.padshow==='0');
   if(k==='n64pad'&&M)dress(M.sys);
   if(k==='padsize')document.body.classList.toggle('bigpad',set.padsize==='big');
+  if(k==='padsize'||k==='padshow')place();
   if(k==='model')document.body.dataset.model=set.model==='us'?'us':'eu';
   if((k==='region'||((k==='ps1speed'||k==='ps1pad')&&M?.sys==='ps1')||(k==='n64gfx'&&M?.sys==='n64'))&&M)toast('Das gilt ab dem nächsten Öffnen des Spiels',4000)}
 for(const k of['volume','aspect','filter','region','sprites','padshow','model','diag','padsize','ps1speed','ps1pad','n64gfx','n64pad']){$(k).value=set[k];$(k).oninput=()=>{set[k]=$(k).value;saveSet();apply(k)}}

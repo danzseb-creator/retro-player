@@ -168,6 +168,12 @@ body[data-sys=n64] #face .c{display:grid;width:24%;height:24%;background:#e9b52c
 body[data-sys=n64] #face .c small{margin-top:0;font-size:12px}
 #face [data-k=cu]{left:54%;top:1%}#face [data-k=cd]{left:54%;top:43%}#face [data-k=cl]{left:32%;top:22%}#face [data-k=cr]{left:76%;top:22%}
 body[data-sys=n64] #face [data-k=a]{left:33%;right:auto;top:66%;background:#2f62c4;color:#fff}body[data-sys=n64] #face [data-k=b]{left:1%;bottom:auto;top:43%;background:#2f8f4e;color:#fff}
+/* thumb controls: pads at the bottom edge, everything can be moved */
+.side,#exit{z-index:1}.side{position:relative}#exit{z-index:3}
+body.touch .side .pill{order:1}body.touch .side :is(#dpad,#face){order:2}
+@media(orientation:portrait) and (max-width:900px){body.touch .side{align-content:space-between;padding-bottom:14px}}
+#arr{position:absolute;z-index:6;left:50%;top:50%;translate:-50% -50%;width:min(340px,calc(100% - 20px));background:#fff;color:#221d29;border-radius:14px;padding:12px 14px;text-align:center;font-size:15px}#arr p{margin:0 0 10px}#arr .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.arrange #tools{visibility:hidden}.arrange #exit{display:none!important}.arrange #top{pointer-events:none}.arrange .side :is(#dpad,#face,.shs,.pill){outline:3px dashed #1d5fd0;outline-offset:1px;cursor:move;touch-action:none}
 #inst{position:fixed;z-index:50;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));margin:auto;max-width:480px;background:#fff;color:#221d29;border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px #0007}#inst p{margin:0 0 10px}
 /* larger buttons */
 .bigpad .side{padding-inline:5px}.bigpad :is(#dpad,#face){width:min(100%,230px)}
@@ -208,6 +214,9 @@ input[type=range]{accent-color:var(--main)}
 #drop{position:fixed;inset:12px;border:4px dashed var(--main);border-radius:18px;background:var(--shell);display:grid;place-items:center;font-size:28px;font-weight:600;z-index:9;pointer-events:none}
 @media(max-width:480px){#shelf li{grid-template-columns:72px minmax(0,1fr) auto}#shelf li .rm{grid-column:2/4;justify-self:start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* small phones, and the exit key away from the thumbs */
+@media(orientation:portrait) and (max-width:680px) and (max-height:639px){body:not(.focus) #stage{height:min(75vw,37vh)}body.touch .side{gap:6px;padding-top:4px;padding-bottom:8px}.sh,.pill{height:34px}}
+@media(orientation:portrait) and (max-width:900px){body.touch.focus:not(.keys-only) #exit{bottom:auto;top:calc(min(75vw,54vh) + 58px)}}
 </style></head><body>
 <header id="top"><div id="badge"><span id="led"></span><span id="sysname">Super Nintendo</span></div><div id="slot"><div id="cart"><h1 id="name">Super Nintendo Player</h1></div></div>
 <div class="row"><button id="more">Menü</button><button id="shelfBtn">Meine Spiele</button><button id="open" class="main">Spiel öffnen</button></div></header><div id="vents"></div>
@@ -215,7 +224,7 @@ input[type=range]{accent-color:var(--main)}
 <div class="side" id="L"><div class="shs"><div class="b sh" data-k="l"><span>L<small></small></span></div><div class="b sh two" data-k="l2"><span>L2<small></small></span></div></div>
 <div id="dpad" role="img" aria-label="Steuerkreuz"><svg viewBox="0 0 120 120"><path d="M42 10q0-6 6-6h24q6 0 6 6v32h32q6 0 6 6v24q0 6-6 6H78v32q0 6-6 6H48q-6 0-6-6V78H10q-6 0-6-6V48q0-6 6-6h32z" fill="none" stroke="#0003" stroke-width="5"/><path d="M42 12q0-6 6-6h24q6 0 6 6v30h30q6 0 6 6v24q0 6-6 6H78v30q0 6-6 6H48q-6 0-6-6V78H12q-6 0-6-6V48q0-6 6-6h30z" fill="var(--pad)"/><circle cx="60" cy="60" r="11" fill="rgb(0 0 0/.35)"/><path d="M60 14l9 13H51zM60 106l9-13H51zM14 60l13-9v18zM106 60l-13-9v18z" fill="#a49dad"/><path class="arm" data-k="up" d="M42 12q0-6 6-6h24q6 0 6 6v30H42z"/><path class="arm" data-k="down" d="M42 78h36v30q0 6-6 6H48q-6 0-6-6z"/><path class="arm" data-k="left" d="M12 42h30v36H12q-6 0-6-6V48q0-6 6-6z"/><path class="arm" data-k="right" d="M78 42h30q6 0 6 6v24q0 6-6 6H78z"/></svg><div id="knob"></div></div>
 <div class="b pill" data-k="select"><span>Select<small></small></span></div></div>
-<div id="stage"><canvas id="screen" width="256" height="224" aria-label="Spielbildschirm"></canvas><button id="veil">Startet…</button><button id="hear" hidden>Ton einschalten: hier drücken</button><div id="toast" role="status"></div></div>
+<div id="stage"><canvas id="screen" width="256" height="224" aria-label="Spielbildschirm"></canvas><button id="veil">Startet…</button><div id="arr" hidden><p>Zieh die Knöpfe an die Stelle, die dir passt.</p><div class="row"><button id="arrReset">Zurücksetzen</button><button id="arrOk" class="main">Fertig</button></div></div><button id="hear" hidden>Ton einschalten: hier drücken</button><div id="toast" role="status"></div></div>
 <div class="side" id="R"><div class="shs"><div class="b sh two" data-k="r2"><span>R2<small></small></span></div><div class="b sh" data-k="r"><span>R<small></small></span></div></div>
 <div id="face"><div class="b c" data-k="cu" aria-label="C oben"><span>▲<small></small></span></div><div class="b c" data-k="cd" aria-label="C unten"><span>▼<small></small></span></div><div class="b c" data-k="cl" aria-label="C links"><span>◀<small></small></span></div><div class="b c" data-k="cr" aria-label="C rechts"><span>▶<small></small></span></div><div class="b" data-k="x"><span>X<small></small></span></div><div class="b" data-k="y"><span>Y<small></small></span></div><div class="b" data-k="a"><span>A<small></small></span></div><div class="b" data-k="b"><span>B<small></small></span></div></div>
 <div class="b pill" data-k="start"><span>Start<small></small></span></div></div>
@@ -244,6 +253,7 @@ input[type=range]{accent-color:var(--main)}
 <label for="sprites">Sprite-Flackern</label><select id="sprites"><option value="34">Wie auf der Konsole</option><option value="128">Reduziert</option></select>
 <label for="padshow">Controller auf dem Bildschirm</label><select id="padshow"><option value="1">Anzeigen</option><option value="0">Ausblenden</option></select>
 <label for="padsize">Größe der Knöpfe</label><select id="padsize"><option value="big">Groß</option><option value="normal">Normal</option></select>
+<label for="arrBtn">Platz der Knöpfe</label><button id="arrBtn">Knöpfe verschieben</button>
 <label for="diag">Diagonalen im Steuerkreuz</label><select id="diag"><option value="15">Normal</option><option value="8">Selten</option><option value="0">Aus, nur 4 Richtungen</option><option value="22">Leicht</option></select></div>
 <h3>PlayStation</h3><div class="set"><label for="ps1speed">Tempo</label><select id="ps1speed"><option value="auto">Automatisch</option><option value="exact">Genau, braucht mehr Leistung</option><option value="fast">Schnell, für ältere Handys</option></select>
 <label for="ps1pad">Controller-Art</label><select id="ps1pad"><option value="digital">Normal, passt fast immer</option><option value="analog">DualShock mit Analogsticks</option></select></div>
