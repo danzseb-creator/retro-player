@@ -469,7 +469,12 @@ function place(){
 {let last=0;const free=e=>!e.target.closest?.('button,select,input,label,a,dialog');
 document.addEventListener('touchend',e=>{const n=e.timeStamp;if(free(e)&&n-last<500&&e.cancelable)e.preventDefault();last=n},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault());
-for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>{if(!e.target.closest?.('dialog'))e.preventDefault()},{passive:false})}
+const vv=window.visualViewport,big=()=>!!vv&&vv.scale>1.02,mark=()=>document.documentElement.classList.toggle('zoomed',big());mark();vv?.addEventListener('resize',mark);
+const no=e=>{if(!big()&&e.cancelable)e.preventDefault()},o={passive:false,capture:true};
+for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,no,o);
+document.addEventListener('touchstart',e=>{if(e.touches.length>1&&free(e))no(e)},o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)no(e)},o);
+document.addEventListener('wheel',e=>{if(e.ctrlKey)no(e)},o)}
 new ResizeObserver(place).observe($('deck'));addEventListener('resize',place);
 function arrange(on){
   if(on&&set.padshow==='0')return toast('Blende zuerst den Controller auf dem Bildschirm ein');
